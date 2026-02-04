@@ -1,7 +1,9 @@
 # Book-Imposition-Calculator
 A utility tool for bookbinders and printers that calculates the correct page order (imposition) for printing booklets (signatures).
-![Live Demo] (https://pas1512.github.io/Book-Imposition-Calculator)
+
 ![Screenshot](./demo_image.png)
+
+![Live Demo] (https://pas1512.github.io/Book-Imposition-Calculator)
 
 The Problem
 When printing a book, pages are not printed in sequential order (1, 2, 3, 4). They are printed on large sheets that are folded into "signatures". For example, on a 4-sheet signature, page 1 might be next to page 16. Calculating this manually is error-prone.
