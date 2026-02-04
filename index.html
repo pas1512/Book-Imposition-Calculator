@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+
+<html >
+    <head>
+        <meta charset="UTF-8">
+        <title>PageCalculator</title>
+        <style>
+            body{
+                background-color: gray;
+            }
+
+            h1{
+                text-align: center;
+            }
+
+            h3{
+                text-align: center;
+                color: rgb(86, 86, 86);
+            }
+            
+            input{
+                width: 100%;
+            }
+
+            .main{
+                min-height: 100vh;
+                background-color: white;
+                width: 45%;
+                position: absolute;
+                top: 0;
+                left: calc((100% - 45%) / 2);
+            }
+
+            .content{
+                width: 75%;
+                margin: auto;
+            }
+
+            .element{
+                margin-left: auto;
+                margin-top: 27px;
+            }
+
+            .segment{
+                position: relative;
+                display: flex;
+                flex-direction: row;
+                border: solid #000;
+                border-width: 1px;
+                padding-bottom: 15px;
+                padding-left: 27px;
+            }
+
+            .segmentHeader{
+                position: absolute;
+                top:-27px;
+                left: 27px;
+                background-color: white;
+                text-align: left;
+                vertical-align: baseline;
+                font-weight: bold;
+            }
+
+            .inputField{
+                width: 45%;
+                padding-right: 5%;
+            }
+
+            .inputFieldHeader{
+                margin-bottom: 0;
+                font-size: small;
+            }
+
+            #result{
+                display: flex;
+                flex-direction: column;
+                width: 90%;
+                margin: auto;
+            }
+
+            .passBlock{
+                height: 30px;
+                margin-top: 4%;
+                text-align: center;
+                font-size: 11px;
+                background-color: rgb(191, 236, 203);
+            }
+
+            .notFullPassBlock{
+                height: 30px;
+                margin-top: 4%;
+                text-align: center;
+                font-size: 11px;
+                background-color: rgb(242, 207, 183);
+            }
+            
+            .selected{
+                text-decoration: line-through;
+                background-color: #a0b4ae;
+            }
+
+            .notFullSelected{
+                text-decoration: line-through;
+                background-color: #a0968e;
+            }
+        </style>
+
+        <script src="https://web.dev/patterns/clipboard/copy-text#using_the_async_clipboard_api"></script>
+    </head>
+    <body>
+        <div class="main">
+            <h1>Калькулятор спуска смуг</h1>
+            <h3>Для нумерації сторінок</h3>
+            <div class="content">
+
+                <div class="element segment">
+
+                    <p class="segmentHeader">Загальна кількість</p>
+                    <div class="inputField">
+                        <p class="inputFieldHeader">листів:</p>
+                        <input type="number" name="totalSheets" id="totalSheets" value="24">
+                    </div>
+                    <div class="inputField">
+                        <p class="inputFieldHeader">сторінок(кратне 4):</p>
+                        <input type="number" name="totalPages" id="totalPages" value="96">
+                    </div>
+
+                </div>
+
+                <div class="element segment">
+
+                    <p class="segmentHeader">Розмір блока</p>
+                    <div class="inputField">
+                        <p class="inputFieldHeader">листів:</p>
+                        <input type="number" name="blockSheets" id="blockSheets" value="4">
+                    </div>
+                    <div class="inputField">
+                        <p class="inputFieldHeader">сторінок (кратне 4):</p>
+                        <input type="number" name="blockPages" id="blockPages" value="16">
+                    </div>
+
+                </div>
+
+                <button class="element" id="apply">Розрахувати</button>
+
+                <div class="element segment">
+
+                    <p class="segmentHeader">Результат</p>
+                    <div id="result">
+                    </div>
+
+                </div>
+
+            </div>
+        </div>  
+        
+        <script>
+            var haveNotFull = false;
+            var pass1 = Array();
+            var pass2 = Array();
+
+            function getSequence(start, number, step){
+                var res = Array(number);
+
+                for (var i = 0; i < number; i++)
+                    res[i] = start + i * step;
+
+                return res;
+            }
+
+            function getPassTemplate(sqEven, sqOdd){
+                var min = Math.min(sqEven.length, sqOdd.length);
+                var res = Array(min * 2);
+
+                for(var i = 0; i < min; i++){
+                    res[i * 2] = sqEven[i];
+                    res[i * 2 + 1] = sqOdd[i];
+                }
+
+                return res;
+            }
+
+            function getPass(blockTemplate, blocks){
+                var blockSize = blockTemplate.length;
+                var pass = Array(blocks);
+                
+                for(var b = 0; b < blocks; b++){
+                    var str = blockTemplate[0] + blockSize * 2 * b;
+
+                    for(var p = 1; p < blockSize; p++){
+                        var page = blockTemplate[p] + blockSize * 2 * b;
+                        str += ", " + page;
+                    }
+
+                    pass[b] = str;
+                }
+
+                return pass;
+            }
+
+            function createPassBlock(name, value, notFull = false){
+                var result = document.getElementById("result");
+                var btn = document.createElement("button");
+                var classValue = notFull ? "notFullPassBlock" : "passBlock";
+                var activeClassValue = notFull ? "notFullPassBlock notFullSelected" : "passBlock selected";
+                btn.setAttribute("class", classValue);
+                btn.innerText = name + ": " + value;
+
+                btn.onclick = async function(){
+                    btn.setAttribute("class", activeClassValue);
+
+                    try {
+                        await navigator.clipboard.writeText(value);
+                    } catch (error) {
+                        console.error(error.message);
+                    }
+                };
+
+                result.appendChild(btn);
+            }
+
+            function calculateLasts(){
+                var totalSheets = document.getElementById("totalSheets").value;
+                var blocksSheets = document.getElementById("blockSheets").value;
+                var remainder = totalSheets % blocksSheets;
+                haveNotFull = remainder > 0;
+                var notFullMax = Math.floor(totalSheets / blocksSheets) * blocksSheets * 4;
+
+                if(haveNotFull){
+                    var pass1Even = getSequence(remainder * 4, remainder, -2);
+                    var pass1Odd = getSequence(1, remainder, 2);
+                    var pass2Even = getSequence(remainder * 2, remainder, -2);
+                    var pass2Odd = getSequence(remainder * 2 + 1, remainder, 2);
+                    var last1 = getPassTemplate(pass1Even, pass1Odd);
+                    var last2 = getPassTemplate(pass2Even, pass2Odd);
+                    var str1 = last1[0] + notFullMax;
+                    var str2 = last2[0] + notFullMax;
+                    
+                    for(var i = 1; i < last1.length; i++){
+                        str1 += ", " + (last1[i] + notFullMax);
+                        str2 += ", " + (last2[i] + notFullMax);
+                    }
+
+                    pass1.push(str1);
+                    pass2.push(str2);
+                }
+            }
+            
+            function calculateResult(){
+                var totalPages = document.getElementById("totalPages").value;
+                var blocksPages = document.getElementById("blockPages").value;
+                var blocksSheets = document.getElementById("blockSheets").value;
+                var pass1Even = getSequence(blocksPages * 1, blocksSheets, -2);
+                var pass1Odd = getSequence(1, blocksSheets, 2);
+                var pass2Even = getSequence(blocksPages/2, blocksSheets, -2);
+                var pass2Odd = getSequence(blocksPages/2 + 1, blocksSheets, 2);
+                var pass1Template = getPassTemplate(pass1Even, pass1Odd);
+                var pass2Template = getPassTemplate(pass2Even, pass2Odd);
+                var blocks = Math.floor(totalPages / blocksPages);
+                pass1 = getPass(pass1Template, blocks);
+                pass2 = getPass(pass2Template, blocks);             
+            }
+
+            document.getElementById("totalSheets").onchange = function(ev){
+                document.getElementById("totalPages").value = ev.target.value * 4;
+            }
+
+            document.getElementById("totalPages").onchange = function(ev){
+                var number = Math.ceil(ev.target.value / 4);
+                document.getElementById("totalSheets").value = number;
+                document.getElementById("totalPages").value = number * 4;
+            }
+
+            document.getElementById("blockSheets").onchange = function(ev){
+                document.getElementById("blockPages").value = ev.target.value * 4;
+            }
+
+            document.getElementById("blockPages").onchange = function(ev){
+                var number = Math.ceil(ev.target.value / 4);
+                document.getElementById("blockSheets").value = number;
+                document.getElementById("blockPages").value = number * 4;
+            }
+
+            document.getElementById("apply").onclick = function(){
+                calculateResult();
+                calculateLasts();
+                var result = document.getElementById("result").innerHTML = "";
+
+                for(var i = 0; i < pass1.length; i++){
+                    var isLast = i == (pass1.length - 1);
+                    createPassBlock(`Block${i + 1}, Pass1`, pass1[i], isLast && haveNotFull);
+                    createPassBlock(`Block${i + 1}, Pass2`, pass2[i], isLast && haveNotFull);
+                }
+            };
+        </script>
+    </body>
+</html>    
