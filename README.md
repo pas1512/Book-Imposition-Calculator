@@ -1,5 +1,6 @@
 # Book-Imposition-Calculator
 A utility tool for bookbinders and printers that calculates the correct page order (imposition) for printing booklets (signatures).
+![Live Demo] (https://pas1512.github.io/Book-Imposition-Calculator)
 ![Screenshot](./demo_image.png)
 
 The Problem
